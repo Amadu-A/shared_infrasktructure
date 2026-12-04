@@ -7,7 +7,7 @@
 | Решение | Статус и основание |
 |---|---|
 | Окружение команды > .env > разрешённый default | APPROVED: последнее уточнение владельца; отменяет прежнее согласование обратного приоритета |
-| Рабочая модель Qwen/Qwen3.8-27B | APPROVED владельцем |
+| Рабочая модель Qwen/Qwen4-35B-A3B BF16 | APPROVED 2026-12-04 |
 | VLM GPU 2,3; embedding GPU 1 | APPROVED как текущие значения серверного `.env`; Python не содержит номера GPU, сеть и порядок пользователей RabbitMQ не изменяются |
 | VLM TP/DP/context | APPROVED: задавать явно из принятой серверной конфигурации; прежние 2/1/262144 не утверждены как defaults |
 | UI-secret | APPROVED: проверять перед запуском самого UI; stack без UI не требует его ключа |
@@ -15,8 +15,9 @@
 
 ## Нерешённые эксплуатационные вопросы
 
-- REQUIRES_OWNER_DECISION: принятый exact SHA весов и результаты проверки
-  modality/tools/MTP, latency/throughput. main автоматически не заменяется SHA.
+- VLM revision APPROVED: 849378c8db0d4537b7c6731738147378729d8920.
+  Production text, vision, structured JSON, tool calling и Docker DNS проверены.
+- REQUIRES_OWNER_DECISION: включение MTP после сравнительного benchmark.
 - REQUIRES_OWNER_DECISION: какие GitHub checks обязательны перед merge;
   workflow добавлен, настройки GitHub этим коммитом не меняются.
 - Реальный runtime не исследован в рамках локальной разработки. Миграция owned
@@ -72,3 +73,23 @@ check только проверяет. Скриптов, меняющих .env �
 - Bootstrap скачивает только закреплённый `rus.traineddata`, проверяет SHA-256 и
   монтирует файл read-only. VLM/embedding weights скрипты по-прежнему не выбирают
   и не скачивают.
+
+## Qwen4 migration 2026-12-04
+
+- Production VLM: Qwen/Qwen4-35B-A3B, BF16.
+- GPU 2,3; TP=2; DP=1.
+- Native context: 1048576 tokens.
+- Max concurrent sequences: 128.
+- Queue limits: 256 requests and 4194304 prefill tokens.
+- GPU memory utilization: 0.90.
+- Prefix caching enabled.
+- Reasoning and tool-call parsers: qwen4.
+- Engram CPU offload enabled by the selected runtime.
+- MTP disabled until comparative benchmark.
+- Independent VLM image and offline startup.
+- Embedding runtime, model and external contracts unchanged.
+- Test runtime: 456047 input tokens processed successfully.
+- Test runtime: 4645 output tokens/s at 128 concurrent clients.
+- Production tool calling: 5/5; vision + JSON Schema: PASS.
+- Qwen3.8 weights removed after production smoke checks.
+- Rollback to Qwen3.8 requires downloading its weights again.

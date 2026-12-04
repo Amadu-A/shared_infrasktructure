@@ -71,6 +71,9 @@ services:
     managed_here: true
     lifecycle: shared
     runtime: vllm
+    runtime_image_environment_variable: SHARED_VLM_IMAGE
+    runtime_image_fallback_environment_variable: VLLM_IMAGE
+    offline_environment_variable: SHARED_VLM_HF_HUB_OFFLINE
 
     compose_service: shared-vlm
     compose_profile: ai-vlm

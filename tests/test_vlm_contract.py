@@ -94,3 +94,36 @@ def test_restart_cache_network_and_existing_accounts():
     assert "--no-recreate" in bootstrap
     assert "systemctl enable --now" not in bootstrap
     assert "docling-start" in bootstrap
+
+
+@pytest.mark.parametrize(
+    "content,valid",
+    [
+        ('{"color":"red"}', True),
+        ('{"color":"blue"}', False),
+        ('{"color":"red","extra":true}', False),
+        (chr(96) * 3 + 'json\n{"color":"red"}\n' + chr(96) * 3, False),
+        ("not JSON", False),
+    ],
+)
+def test_vision_json_response_contract(content, valid):
+    """Reject incorrect values and non-strict JSON responses."""
+    spec = importlib.util.spec_from_file_location(
+        "vlm_smoke", ROOT / "scripts/check-vlm-tool-calling.py"
+    )
+    smoke = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(smoke)
+
+    reply = {
+        "choices": [
+            {
+                "message": {"role": "assistant", "content": content},
+            }
+        ],
+    }
+
+    if valid:
+        smoke.assert_vision_json(reply)
+    else:
+        with pytest.raises((AssertionError, ValueError)):
+            smoke.assert_vision_json(reply)

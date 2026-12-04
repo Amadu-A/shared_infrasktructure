@@ -513,13 +513,17 @@ model:    shared-vlm
 5. Менять deployment-параметры через серверный .env. Окружение команды имеет
    приоритет; проверка и применение должны выполняться в одном окружении.
 6. TP, DP и context задаются явно. Скрипт не подбирает их по размеру модели.
+   Отдельный runtime VLM задаётся через SHARED_VLM_IMAGE.
+   Общий VLLM_IMAGE остаётся fallback.
+   Embedding runtime при смене VLM не меняется.
+   SHARED_VLM_HF_HUB_OFFLINE=1 разрешён после подготовки exact snapshot.
    Alias не меняется. MODEL_ARGS содержит только модельные flags, а не повторные
    model/revision/alias/GPU/TP/DP/context.
 7. Проверить итоговый Compose и bootstrap без создания сети.
 8. Получить отдельное подтверждение эксплуатационного переключения. Установка
    кода или Git commit не разрешает остановить рабочую модель.
 9. Пересоздать только shared-vlm с --no-deps; ждать healthy с конечным timeout.
-10. Проверить text, vision, structured tools, alias, метрики и совместную нагрузку
+10. Проверить text, vision, vision + JSON Schema, structured tools, alias, метрики и совместную нагрузку
     PDRD-validation, OpenClaw, Open WebUI и остальных клиентов; embedding продолжает
     работать на своём GPU.
 11. При ошибке вернуть все прежние deployment-поля и только VLM-контейнер;

@@ -18,7 +18,7 @@ services:
     profiles:
       - ai-vlm
 
-    image: ${VLLM_IMAGE:-vllm/vllm-openai:v0.29.0}
+    image: ${SHARED_VLM_IMAGE:-${VLLM_IMAGE:-vllm/vllm-openai:v0.29.0}}
     restart: unless-stopped
     logging: *bounded-logging
     ipc: host
@@ -28,6 +28,8 @@ services:
 
     environment:
       HF_HOME: /root/.cache/huggingface
+      HF_HUB_OFFLINE: "${SHARED_VLM_HF_HUB_OFFLINE:-0}"
+      TRANSFORMERS_OFFLINE: "${SHARED_VLM_HF_HUB_OFFLINE:-0}"
       HF_TOKEN: ${HF_TOKEN:-}
       CUDA_DEVICE_ORDER: ${VLLM_CUDA_DEVICE_ORDER:-PCI_BUS_ID}
       CUDA_VISIBLE_DEVICES: ${SHARED_VLM_GPU_DEVICES:-2,3}

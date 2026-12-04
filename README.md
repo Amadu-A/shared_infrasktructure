@@ -83,7 +83,36 @@ SearXNG включается профилем ai-search и остаётся до
 В `.env` заменить placeholders вручную. Действующие секреты существующей
 установки не менять и `.env.example` поверх `.env` не копировать.
 
-Рабочая модель — Qwen/Qwen3.8-27B, VLM использует GPU 2,3, embedding — GPU 1.
+Рабочая модель с 2026-12-04 — Qwen/Qwen4-35B-A3B (BF16).
+VLM использует GPU 2,3, embedding — GPU 1.
+
+Образ VLM задаётся независимо через SHARED_VLM_IMAGE.
+При пустом значении используется общий VLLM_IMAGE.
+SHARED_VLM_HF_HUB_OFFLINE=1 включает offline-режим.
+
+Принятая production-конфигурация VLM:
+
+    VLLM_IMAGE=vllm/vllm-openai:v0.29.0
+    SHARED_VLM_IMAGE=vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+    SHARED_VLM_MODEL_ID=Qwen/Qwen4-35B-A3B
+    SHARED_VLM_MODEL_REVISION=849378c8db0d4537b7c6731738147378729d8920
+    SHARED_VLM_MODEL_ALIAS=shared-vlm
+    SHARED_VLM_GPU_DEVICES=2,3
+    SHARED_VLM_TP_SIZE=2
+    SHARED_VLM_DP_SIZE=1
+    SHARED_VLM_MAX_MODEL_LEN=1048576
+    SHARED_VLM_GPU_MEMORY_UTILIZATION=0.90
+    SHARED_VLM_MAX_NUM_SEQS=128
+    SHARED_VLM_MAX_NUM_QUEUED_REQS=256
+    SHARED_VLM_MAX_NUM_QUEUED_TOKENS=4194304
+    SHARED_VLM_HF_HUB_OFFLINE=1
+    SHARED_VLM_MODEL_ARGS="--trust-remote-code --dtype bfloat16 --kv-cache-dtype bfloat16 --attention-config.indexer_kv_dtype bf16 --enable-prefix-caching --disable-flashinfer-autotune --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4"
+
+MTP выключен до отдельного сравнительного benchmark.
+Embedding runtime, модель, ревизия и индексы не меняются.
+Внешние контракты и logical aliases сохраняются.
+Каталог .env.example сохраняет совместимые fallback-настройки.
+
 SHARED_VLM_TP_SIZE, SHARED_VLM_DP_SIZE и SHARED_VLM_MAX_MODEL_LEN задаются явно
 из принятой серверной конфигурации, не подбираются скриптом.
 Размеры очередей, MODEL_ARGS, revision, image, bind IP и порты сохранять

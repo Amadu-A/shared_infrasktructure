@@ -701,3 +701,46 @@ def test_ui_secret_guard_runs_before_application(monkeypatch, secret):
         monkeypatch.setenv("WEBUI_SECRET_KEY", secret)
     monkeypatch.setattr(os, "execvp", lambda *a: pytest.fail("UI запущен без ключа"))
     assert config.main(["guard", "open-webui"]) == 2
+
+
+def test_vlm_image_and_offline_are_isolated_from_embedding(render):
+    """VLM runtime settings must not affect embedding."""
+    profiles = ("ai-vlm", "ai-embedding")
+    values = {
+        "VLLM_IMAGE": "vllm/vllm-openai:v0.29.0",
+        "SHARED_VLM_TP_SIZE": "2",
+        "SHARED_VLM_DP_SIZE": "1",
+        "SHARED_VLM_MAX_MODEL_LEN": "1048576",
+    }
+    baseline = render(values, profiles=profiles)["services"]
+
+    assert baseline["shared-vlm"]["image"] == values["VLLM_IMAGE"]
+    assert baseline["shared-vlm"]["environment"]["HF_HUB_OFFLINE"] == "0"
+
+    values.update(
+        {
+            "SHARED_VLM_IMAGE": "vllm/vllm-openai:qwen4",
+            "SHARED_VLM_HF_HUB_OFFLINE": "1",
+        }
+    )
+
+    updated = render(values, profiles=profiles)["services"]
+    vlm = updated["shared-vlm"]
+
+    assert vlm["image"] == values["SHARED_VLM_IMAGE"]
+    assert vlm["environment"]["HF_HUB_OFFLINE"] == "1"
+    assert vlm["environment"]["TRANSFORMERS_OFFLINE"] == "1"
+    assert updated["shared-embedding"] == baseline["shared-embedding"]
+
+    overridden = render(
+        values,
+        {
+            "SHARED_VLM_IMAGE": "vllm/vllm-openai:custom",
+            "SHARED_VLM_HF_HUB_OFFLINE": "0",
+        },
+        profiles,
+    )["services"]
+
+    assert overridden["shared-vlm"]["image"] == "vllm/vllm-openai:custom"
+    assert overridden["shared-vlm"]["environment"]["HF_HUB_OFFLINE"] == "0"
+    assert overridden["shared-embedding"] == baseline["shared-embedding"]

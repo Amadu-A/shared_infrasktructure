@@ -68,6 +68,12 @@ def assert_text(reply: dict) -> str:
     return content
 
 
+def assert_vision_json(reply: dict) -> None:
+    """Validate exact vision JSON without Markdown."""
+    content = assert_text(reply)
+    assert json.loads(content) == {"color": "red"}, content
+
+
 def parsed_tool_call(reply: dict) -> dict:
     """Проверяет единственный структурированный вызов и точные JSON arguments."""
     calls = message(reply).get("tool_calls")
@@ -97,7 +103,7 @@ def base(model: str, messages: list[dict], **kwargs: object) -> dict:
     }
 
 
-def png_data_url() -> str:
+def png_data_url(size: int = 32) -> str:
     """Создаёт маленькое красное изображение в памяти для vision smoke test."""
 
     def chunk(tag: bytes, data: bytes) -> bytes:
@@ -109,10 +115,10 @@ def png_data_url() -> str:
             + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
         )
 
-    raw = b"".join(b"\x00" + b"\xff\x00\x00" * 32 for _ in range(32))
+    raw = b"".join(b"\x00" + b"\xff\x00\x00" * size for _ in range(size))
     png = (
         b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">2I5B", 32, 32, 8, 2, 0, 0, 0))
+        + chunk(b"IHDR", struct.pack(">2I5B", size, size, 8, 2, 0, 0, 0))
         + chunk(b"IDAT", zlib.compress(raw))
         + chunk(b"IEND", b"")
     )
@@ -278,10 +284,48 @@ def main() -> int:
         )
         assert "red" in answer.lower() or "крас" in answer.lower(), answer
 
+    def vision_json() -> None:
+        """Check vision and JSON Schema in the same request."""
+        payload = base(
+            args.model,
+            [
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": png_data_url(256)},
+                        },
+                        {
+                            "type": "text",
+                            "text": "Identify the image color in lowercase English.",
+                        },
+                    ],
+                }
+            ],
+            max_tokens=1024,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "vision_contract",
+                    "strict": True,
+                    "schema": {
+                        "type": "object",
+                        "properties": {"color": {"type": "string"}},
+                        "required": ["color"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+        )
+        assert_vision_json(post(payload))
+
     if args.no_vision:
         print("SKIP E: vision (explicitly disabled)")
+        print("SKIP E: vision + JSON Schema (explicitly disabled)")
     else:
         check("E: vision", vision)
+        check("E: vision + JSON Schema", vision_json)
 
     def reasoning() -> None:
         """Проверяет непустой ответ режима reasoning без неожиданного tool call."""
