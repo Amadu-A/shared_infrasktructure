@@ -12,3 +12,43 @@ search:
 server:
   limiter: false
   public_instance: false
+
+outgoing:
+  request_timeout: 8.0
+  max_request_timeout: 10.0
+
+engines:
+  - name: bing
+    disabled: false
+    timeout: 6.0
+
+  - name: google
+    disabled: false
+    timeout: 8.0
+
+  - name: duckduckgo
+    disabled: false
+    timeout: 8.0
+
+  - name: qwant
+    disabled: false
+    timeout: 8.0
+
+  - name: wikipedia
+    disabled: false
+    timeout: 8.0
+
+  - name: brave
+    disabled: true
+
+  - name: google cse
+    disabled: true
+
+  - name: wikidata
+    disabled: true
+
+  - name: yandex
+    disabled: true
+
+  - name: yahoo
+    disabled: true
